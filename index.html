@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Divisor de PDF por Tamaño (MB)</title>
-  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <!-- CDN principal jsDelivr (más rápido y estable en móviles) -->
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
   <style>
     :root {
       --bg: #0f172a;
       --card: #1e293b;
-      --card-hover: #263349;
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #38bdf8;
@@ -34,27 +34,11 @@
       padding: 24px 16px 60px;
     }
 
-    .container {
-      width: 100%;
-      max-width: 720px;
-    }
+    .container { width: 100%; max-width: 720px; }
 
-    header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-
-    header h1 {
-      font-size: 1.8rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-      margin-bottom: 6px;
-    }
-
-    header p {
-      color: var(--muted);
-      font-size: 0.95rem;
-    }
+    header { text-align: center; margin-bottom: 24px; }
+    header h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
+    header p { color: var(--muted); font-size: 0.95rem; }
 
     .badge {
       display: inline-block;
@@ -77,7 +61,9 @@
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
     }
 
+    /* Ahora es un <label> nativo para que en Android/iOS nunca falle el toque */
     .dropzone {
+      display: block;
       border: 2px dashed var(--border);
       border-radius: 12px;
       padding: 36px 20px;
@@ -92,21 +78,9 @@
       background: rgba(56, 189, 248, 0.08);
     }
 
-    .dropzone-icon {
-      font-size: 2.5rem;
-      margin-bottom: 8px;
-    }
-
-    .dropzone strong {
-      display: block;
-      font-size: 1.05rem;
-      margin-bottom: 4px;
-    }
-
-    .dropzone span {
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
+    .dropzone-icon { font-size: 2.5rem; margin-bottom: 8px; }
+    .dropzone strong { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+    .dropzone span { color: var(--muted); font-size: 0.88rem; }
 
     input[type="file"] { display: none; }
 
@@ -124,18 +98,8 @@
     }
 
     .file-info.active { display: flex; }
-
-    .file-meta {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .file-meta small {
-      display: block;
-      color: var(--muted);
-      margin-top: 2px;
-    }
+    .file-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .file-meta small { display: block; color: var(--muted); margin-top: 2px; }
 
     .btn-clear {
       background: transparent;
@@ -148,8 +112,6 @@
       flex-shrink: 0;
     }
 
-    .btn-clear:hover { color: var(--text); border-color: var(--muted); }
-
     .control-row {
       display: flex;
       justify-content: space-between;
@@ -158,10 +120,7 @@
       margin-bottom: 12px;
     }
 
-    .control-row label {
-      font-weight: 600;
-      font-size: 0.95rem;
-    }
+    .control-row label { font-weight: 600; font-size: 0.95rem; }
 
     .mb-input-wrap {
       display: flex;
@@ -184,11 +143,7 @@
       outline: none;
     }
 
-    input[type="range"] {
-      width: 100%;
-      accent-color: var(--accent);
-      cursor: pointer;
-    }
+    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
 
     .scale-labels {
       display: flex;
@@ -213,17 +168,9 @@
     }
 
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-primary:active:not(:disabled) { transform: scale(0.99); }
-    .btn-primary:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .progress-wrap {
-      display: none;
-      margin-top: 16px;
-    }
-
+    .progress-wrap { display: none; margin-top: 16px; }
     .progress-wrap.active { display: block; }
 
     .progress-bar-bg {
@@ -280,10 +227,6 @@
       margin-bottom: 14px;
     }
 
-    .results-header h2 {
-      font-size: 1.15rem;
-    }
-
     .btn-zip {
       background: var(--success);
       color: #052e16;
@@ -293,17 +236,9 @@
       font-weight: 800;
       font-size: 0.9rem;
       cursor: pointer;
-      transition: filter 0.2s;
     }
 
-    .btn-zip:hover:not(:disabled) { filter: brightness(1.08); }
-    .btn-zip:disabled { opacity: 0.6; cursor: wait; }
-
-    .part-list {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
+    .part-list { display: flex; flex-direction: column; gap: 10px; }
 
     .part-item {
       display: flex;
@@ -316,22 +251,9 @@
       border-radius: 10px;
     }
 
-    .part-info strong {
-      display: block;
-      font-size: 0.93rem;
-      word-break: break-all;
-    }
-
-    .part-info span {
-      color: var(--muted);
-      font-size: 0.82rem;
-    }
-
-    .part-info .tag-warn {
-      color: #fbbf24;
-      font-weight: 600;
-      margin-left: 6px;
-    }
+    .part-info strong { display: block; font-size: 0.93rem; word-break: break-all; }
+    .part-info span { color: var(--muted); font-size: 0.82rem; }
+    .part-info .tag-warn { color: #fbbf24; font-weight: 600; margin-left: 6px; }
 
     .btn-dl {
       background: #0284c7;
@@ -345,14 +267,7 @@
       flex-shrink: 0;
     }
 
-    .btn-dl:hover { background: #0369a1; }
-
-    footer {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.8rem;
-      margin-top: 24px;
-    }
+    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
 
     @media (max-width: 520px) {
       .part-item { flex-direction: column; align-items: stretch; }
@@ -369,12 +284,12 @@
     </header>
 
     <div class="card">
-      <div class="dropzone" id="dropzone">
+      <label class="dropzone" id="dropzone" for="fileInput">
         <div class="dropzone-icon">📄</div>
         <strong>Arrastra tu archivo PDF aquí</strong>
-        <span>o haz clic para seleccionarlo desde tu equipo</span>
-        <input type="file" id="fileInput" accept="application/pdf,.pdf" />
-      </div>
+        <span>o toca aquí para seleccionarlo desde tu equipo</span>
+      </label>
+      <input type="file" id="fileInput" accept="application/pdf,.pdf" />
 
       <div class="file-info" id="fileInfo">
         <div class="file-meta">
@@ -433,8 +348,6 @@
   </div>
 
   <script>
-    const { PDFDocument } = PDFLib;
-
     const dropzone = document.getElementById("dropzone");
     const fileInput = document.getElementById("fileInput");
     const fileInfo = document.getElementById("fileInfo");
@@ -460,7 +373,7 @@
     const zipBtn = document.getElementById("zipBtn");
 
     let selectedFile = null;
-    let generatedParts = []; // { name, blob, pages, sizeBytes, oversized }
+    let generatedParts = [];
 
     function formatMB(bytes) {
       return (bytes / (1024 * 1024)).toFixed(2) + " MB";
@@ -493,7 +406,13 @@
       mbNumber.value = num;
     }
 
+    // Siempre funcionan aunque la librería externa tarde en cargar
     mbRange.addEventListener("input", () => syncLimit(mbRange.value));
+    mbRange.addEventListener("change", () => syncLimit(mbRange.value));
+    mbNumber.addEventListener("input", () => {
+      const val = parseFloat(mbNumber.value);
+      if (!isNaN(val) && val >= 0.5 && val <= 30) mbRange.value = val;
+    });
     mbNumber.addEventListener("change", () => syncLimit(mbNumber.value));
 
     function handleFile(file) {
@@ -512,7 +431,6 @@
       progressWrap.classList.remove("active");
     }
 
-    dropzone.addEventListener("click", () => fileInput.click());
     fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
 
     dropzone.addEventListener("dragover", (e) => {
@@ -558,6 +476,14 @@
     splitBtn.addEventListener("click", async () => {
       if (!selectedFile) return;
       clearAlerts();
+
+      // Verificación segura al momento de dividir
+      if (typeof window.PDFLib === "undefined" || !window.PDFLib.PDFDocument) {
+        showError("No se pudo cargar la librería pdf-lib. Revisa tu conexión a internet y recarga la página.");
+        return;
+      }
+
+      const { PDFDocument } = window.PDFLib;
       generatedParts = [];
       partList.innerHTML = "";
       resultsCard.style.display = "none";
@@ -565,7 +491,6 @@
 
       try {
         const limitMB = parseFloat(mbNumber.value);
-        // Margen de seguridad del 3% para encabezados PDF
         const maxBytes = limitMB * 1024 * 1024 * 0.97;
         const baseName = selectedFile.name.replace(/\.pdf$/i, "");
 
@@ -580,9 +505,7 @@
         }
 
         const totalPages = srcDoc.getPageCount();
-        if (totalPages === 0) {
-          throw new Error("El PDF no contiene páginas.");
-        }
+        if (totalPages === 0) throw new Error("El PDF no contiene páginas.");
 
         let currentDoc = await PDFDocument.create();
         let currentStart = 1;
@@ -604,11 +527,9 @@
 
           if (testBytes.byteLength > maxBytes) {
             if (currentCount === 1) {
-              // Una sola página ya supera el límite
               oversizedCount++;
-              const partName = `${baseName}_parte_${partIndex}.pdf`;
               generatedParts.push({
-                name: partName,
+                name: `${baseName}_parte_${partIndex}.pdf`,
                 blob: new Blob([testBytes], { type: "application/pdf" }),
                 pages: `Pág. ${i + 1}`,
                 sizeBytes: testBytes.byteLength,
@@ -620,11 +541,9 @@
               currentCount = 0;
               lastValidBytes = null;
             } else {
-              // Guardamos la parte anterior (sin esta última página)
               const endPage = i;
-              const partName = `${baseName}_parte_${partIndex}.pdf`;
               generatedParts.push({
-                name: partName,
+                name: `${baseName}_parte_${partIndex}.pdf`,
                 blob: new Blob([lastValidBytes], { type: "application/pdf" }),
                 pages: currentStart === endPage ? `Pág. ${currentStart}` : `Págs. ${currentStart}-${endPage}`,
                 sizeBytes: lastValidBytes.byteLength,
@@ -632,7 +551,6 @@
               });
               partIndex++;
 
-              // Empezamos un nuevo PDF con la página actual
               currentDoc = await PDFDocument.create();
               const [retryPage] = await currentDoc.copyPages(srcDoc, [i]);
               currentDoc.addPage(retryPage);
@@ -642,9 +560,8 @@
 
               if (lastValidBytes.byteLength > maxBytes) {
                 oversizedCount++;
-                const singleName = `${baseName}_parte_${partIndex}.pdf`;
                 generatedParts.push({
-                  name: singleName,
+                  name: `${baseName}_parte_${partIndex}.pdf`,
                   blob: new Blob([lastValidBytes], { type: "application/pdf" }),
                   pages: `Pág. ${i + 1}`,
                   sizeBytes: lastValidBytes.byteLength,
@@ -662,12 +579,10 @@
           }
         }
 
-        // Guardar el remanente final
         if (currentCount > 0 && lastValidBytes) {
           const endPage = totalPages;
-          const partName = `${baseName}_parte_${partIndex}.pdf`;
           generatedParts.push({
-            name: partName,
+            name: `${baseName}_parte_${partIndex}.pdf`,
             blob: new Blob([lastValidBytes], { type: "application/pdf" }),
             pages: currentStart === endPage ? `Pág. ${currentStart}` : `Págs. ${currentStart}-${endPage}`,
             sizeBytes: lastValidBytes.byteLength,
@@ -696,4 +611,17 @@
 
       generatedParts.forEach((part) => {
         const item = document.createElement("div");
-       
+        item.className = "part-item";
+
+        const info = document.createElement("div");
+        info.className = "part-info";
+        info.innerHTML = `
+          <strong>${part.name}</strong>
+          <span>${part.pages} · ${formatMB(part.sizeBytes)}${part.oversized ? '<span class="tag-warn">(Supera el límite)</span>' : ''}</span>
+        `;
+
+        const btn = document.createElement("button");
+        btn.className = "btn-dl";
+        btn.type = "button";
+        btn.textContent = "Descargar PDF";
+        btn.addEventListener("click", () => triggerDownload(part.
