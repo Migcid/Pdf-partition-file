@@ -333,6 +333,18 @@
   </style>
 </head>
 <body>
+
+  // para ver un error con javascript 
+  <script>
+  window.onerror = function (msg, src, line) {
+    var box = document.getElementById("errorBox");
+    if (box) {
+      box.textContent = "Error JS: " + msg + " (línea " + line + ")";
+      box.classList.add("active");
+    }
+  };
+  </script>
+  
   <div class="container">
     <header>
       <h1>Divisor de PDF por Tamaño <span class="version-tag">v2.0</span></h1>
