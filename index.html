@@ -3,10 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Divisor de PDF por Tamaño (MB)</title>
-  <!-- CDN principal jsDelivr (más rápido y estable en móviles) -->
-  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
-  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>Divisor de PDF por Tamaño (v2.0)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -31,14 +29,26 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 24px 16px 60px;
+      padding: 20px 14px 60px;
     }
 
     .container { width: 100%; max-width: 720px; }
 
-    header { text-align: center; margin-bottom: 24px; }
-    header h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 6px; }
-    header p { color: var(--muted); font-size: 0.95rem; }
+    header { text-align: center; margin-bottom: 20px; }
+    header h1 { font-size: 1.65rem; font-weight: 800; letter-spacing: -0.02em; }
+    header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+
+    .version-tag {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 2px 8px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.2);
+      color: var(--accent);
+      vertical-align: middle;
+    }
 
     .badge {
       display: inline-block;
@@ -48,7 +58,7 @@
       background: rgba(34, 197, 94, 0.14);
       border: 1px solid rgba(34, 197, 94, 0.35);
       color: #86efac;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
     }
 
@@ -56,21 +66,21 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 20px;
+      padding: 18px;
       margin-bottom: 16px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
     }
 
-    /* Ahora es un <label> nativo para que en Android/iOS nunca falle el toque */
     .dropzone {
       display: block;
       border: 2px dashed var(--border);
       border-radius: 12px;
-      padding: 36px 20px;
+      padding: 32px 16px;
       text-align: center;
       cursor: pointer;
       transition: all 0.2s ease;
-      background: rgba(15, 23, 42, 0.4);
+      background: rgba(15, 23, 42, 0.45);
+      user-select: none;
     }
 
     .dropzone:hover, .dropzone.dragover {
@@ -78,37 +88,65 @@
       background: rgba(56, 189, 248, 0.08);
     }
 
-    .dropzone-icon { font-size: 2.5rem; margin-bottom: 8px; }
-    .dropzone strong { display: block; font-size: 1.05rem; margin-bottom: 4px; }
-    .dropzone span { color: var(--muted); font-size: 0.88rem; }
+    .dropzone-icon { font-size: 2.3rem; margin-bottom: 6px; }
+    .dropzone strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+    .dropzone span { color: var(--muted); font-size: 0.85rem; }
 
     input[type="file"] { display: none; }
 
+    /* Barra de lectura del archivo seleccionado */
+    .load-box {
+      display: none;
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+    .load-box.active { display: block; }
+
+    /* Tarjeta verde de archivo cargado */
     .file-info {
       display: none;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      margin-top: 14px;
-      padding: 12px 14px;
-      background: rgba(15, 23, 42, 0.65);
-      border: 1px solid var(--border);
-      border-radius: 10px;
+      padding: 14px;
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 12px;
       font-size: 0.9rem;
     }
-
     .file-info.active { display: flex; }
-    .file-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .file-meta small { display: block; color: var(--muted); margin-top: 2px; }
+
+    .file-meta { overflow: hidden; }
+    .file-meta .ok-label {
+      color: #86efac;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .file-meta strong {
+      display: block;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+    .file-meta small {
+      display: block;
+      color: var(--muted);
+      margin-top: 2px;
+    }
 
     .btn-clear {
-      background: transparent;
+      background: rgba(15, 23, 42, 0.6);
       border: 1px solid var(--border);
-      color: var(--muted);
-      padding: 6px 10px;
+      color: var(--text);
+      padding: 8px 12px;
       border-radius: 8px;
       cursor: pointer;
       font-size: 0.8rem;
+      font-weight: 600;
       flex-shrink: 0;
     }
 
@@ -116,41 +154,61 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 10px;
     }
 
     .control-row label { font-weight: 600; font-size: 0.95rem; }
 
-    .mb-input-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .mb-badge {
       background: var(--bg);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      padding: 6px 12px;
+      color: var(--accent);
+      font-size: 1.05rem;
+      font-weight: 800;
+      min-width: 82px;
+      text-align: center;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      background: var(--bg);
+      color: var(--muted);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 6px 10px;
-    }
-
-    .mb-input-wrap input[type="number"] {
-      width: 64px;
-      background: transparent;
-      border: none;
-      color: var(--accent);
-      font-size: 1rem;
+      padding: 8px 4px;
+      font-size: 0.8rem;
       font-weight: 700;
-      text-align: right;
-      outline: none;
+      cursor: pointer;
     }
 
-    input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer; }
+    .preset-btn.active {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 8px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
 
     .scale-labels {
       display: flex;
       justify-content: space-between;
       color: var(--muted);
-      font-size: 0.78rem;
-      margin-top: 4px;
+      font-size: 0.75rem;
+      margin-top: 6px;
     }
 
     .btn-primary {
@@ -164,11 +222,10 @@
       font-size: 1rem;
       font-weight: 800;
       cursor: pointer;
-      transition: background 0.2s, transform 0.05s;
     }
 
     .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
-    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .progress-wrap { display: none; margin-top: 16px; }
     .progress-wrap.active { display: block; }
@@ -186,13 +243,13 @@
       height: 100%;
       width: 0%;
       background: linear-gradient(90deg, var(--accent), #22c55e);
-      transition: width 0.2s ease;
+      transition: width 0.15s ease;
     }
 
     .progress-text {
       display: flex;
       justify-content: space-between;
-      font-size: 0.85rem;
+      font-size: 0.83rem;
       color: var(--muted);
       margin-top: 6px;
     }
@@ -202,10 +259,9 @@
       margin-top: 14px;
       padding: 12px 14px;
       border-radius: 10px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       line-height: 1.45;
     }
-
     .alert.active { display: block; }
     .alert.error {
       background: rgba(239, 68, 68, 0.14);
@@ -251,15 +307,15 @@
       border-radius: 10px;
     }
 
-    .part-info strong { display: block; font-size: 0.93rem; word-break: break-all; }
-    .part-info span { color: var(--muted); font-size: 0.82rem; }
+    .part-info strong { display: block; font-size: 0.9rem; word-break: break-all; }
+    .part-info span { color: var(--muted); font-size: 0.8rem; }
     .part-info .tag-warn { color: #fbbf24; font-weight: 600; margin-left: 6px; }
 
     .btn-dl {
       background: #0284c7;
       color: #fff;
       border: none;
-      padding: 8px 14px;
+      padding: 9px 14px;
       border-radius: 8px;
       font-size: 0.85rem;
       font-weight: 600;
@@ -267,9 +323,10 @@
       flex-shrink: 0;
     }
 
-    footer { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 24px; }
+    footer { text-align: center; color: var(--muted); font-size: 0.78rem; margin-top: 20px; }
 
     @media (max-width: 520px) {
+      .preset-grid { grid-template-columns: repeat(3, 1fr); }
       .part-item { flex-direction: column; align-items: stretch; }
       .btn-dl, .btn-zip { width: 100%; }
     }
@@ -278,35 +335,57 @@
 <body>
   <div class="container">
     <header>
-      <h1>Divisor de PDF por Tamaño</h1>
-      <p>Divide archivos PDF pesados en partes más pequeñas según el límite en MB que necesites.</p>
+      <h1>Divisor de PDF por Tamaño <span class="version-tag">v2.0</span></h1>
+      <p>Divide PDFs pesados según el límite en MB que elijas.</p>
       <div class="badge">🔒 100% local en tu navegador · Nada se sube a servidores</div>
     </header>
 
     <div class="card">
+      <!-- Zona para subir -->
       <label class="dropzone" id="dropzone" for="fileInput">
         <div class="dropzone-icon">📄</div>
-        <strong>Arrastra tu archivo PDF aquí</strong>
-        <span>o toca aquí para seleccionarlo desde tu equipo</span>
+        <strong>Toca aquí para elegir tu PDF</strong>
+        <span>o arrástralo desde tu equipo</span>
       </label>
       <input type="file" id="fileInput" accept="application/pdf,.pdf" />
 
+      <!-- Barra de carga del archivo -->
+      <div class="load-box" id="loadBox">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="loadFill"></div>
+        </div>
+        <div class="progress-text">
+          <span id="loadStatus">Cargando archivo en memoria...</span>
+          <span id="loadPct">0%</span>
+        </div>
+      </div>
+
+      <!-- Confirmación visual de archivo cargado -->
       <div class="file-info" id="fileInfo">
         <div class="file-meta">
+          <span class="ok-label">✅ Archivo listo</span>
           <strong id="fileName">archivo.pdf</strong>
           <small id="fileSize">0 MB</small>
         </div>
-        <button class="btn-clear" id="clearBtn" type="button">Quitar</button>
+        <button class="btn-clear" id="clearBtn" type="button">Cambiar</button>
       </div>
 
-      <div style="margin-top: 20px;">
+      <!-- Selector de MB -->
+      <div style="margin-top: 22px;">
         <div class="control-row">
-          <label for="mbNumber">Tamaño máximo por archivo</label>
-          <div class="mb-input-wrap">
-            <input type="number" id="mbNumber" min="0.5" max="30" step="0.5" value="10" />
-            <span>MB</span>
-          </div>
+          <label for="mbRange">Tamaño máximo por parte</label>
+          <div class="mb-badge" id="mbDisplay">10 MB</div>
         </div>
+
+        <div class="preset-grid" id="presetGrid">
+          <button type="button" class="preset-btn" data-mb="5">5 MB</button>
+          <button type="button" class="preset-btn active" data-mb="10">10 MB</button>
+          <button type="button" class="preset-btn" data-mb="15">15 MB</button>
+          <button type="button" class="preset-btn" data-mb="20">20 MB</button>
+          <button type="button" class="preset-btn" data-mb="25">25 MB</button>
+          <button type="button" class="preset-btn" data-mb="30">30 MB</button>
+        </div>
+
         <input type="range" id="mbRange" min="0.5" max="30" step="0.5" value="10" />
         <div class="scale-labels">
           <span>0.5 MB</span>
@@ -320,6 +399,7 @@
         Dividir PDF
       </button>
 
+      <!-- Barra de progreso de división -->
       <div class="progress-wrap" id="progressWrap">
         <div class="progress-bar-bg">
           <div class="progress-bar-fill" id="progressFill"></div>
@@ -347,281 +427,230 @@
     </footer>
   </div>
 
+  <!-- Librerías al final para que la interfaz responda desde el milisegundo 0 -->
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js" defer></script>
+
   <script>
-    const dropzone = document.getElementById("dropzone");
-    const fileInput = document.getElementById("fileInput");
-    const fileInfo = document.getElementById("fileInfo");
-    const fileNameEl = document.getElementById("fileName");
-    const fileSizeEl = document.getElementById("fileSize");
-    const clearBtn = document.getElementById("clearBtn");
+    (function () {
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const loadBox = document.getElementById("loadBox");
+      const loadFill = document.getElementById("loadFill");
+      const loadStatus = document.getElementById("loadStatus");
+      const loadPct = document.getElementById("loadPct");
 
-    const mbRange = document.getElementById("mbRange");
-    const mbNumber = document.getElementById("mbNumber");
-    const splitBtn = document.getElementById("splitBtn");
+      const fileInfo = document.getElementById("fileInfo");
+      const fileNameEl = document.getElementById("fileName");
+      const fileSizeEl = document.getElementById("fileSize");
+      const clearBtn = document.getElementById("clearBtn");
 
-    const progressWrap = document.getElementById("progressWrap");
-    const progressFill = document.getElementById("progressFill");
-    const progressStatus = document.getElementById("progressStatus");
-    const progressPct = document.getElementById("progressPct");
+      const mbRange = document.getElementById("mbRange");
+      const mbDisplay = document.getElementById("mbDisplay");
+      const presetBtns = document.querySelectorAll(".preset-btn");
+      const splitBtn = document.getElementById("splitBtn");
 
-    const errorBox = document.getElementById("errorBox");
-    const warnBox = document.getElementById("warnBox");
+      const progressWrap = document.getElementById("progressWrap");
+      const progressFill = document.getElementById("progressFill");
+      const progressStatus = document.getElementById("progressStatus");
+      const progressPct = document.getElementById("progressPct");
 
-    const resultsCard = document.getElementById("resultsCard");
-    const resultsTitle = document.getElementById("resultsTitle");
-    const partList = document.getElementById("partList");
-    const zipBtn = document.getElementById("zipBtn");
+      const errorBox = document.getElementById("errorBox");
+      const warnBox = document.getElementById("warnBox");
 
-    let selectedFile = null;
-    let generatedParts = [];
+      const resultsCard = document.getElementById("resultsCard");
+      const resultsTitle = document.getElementById("resultsTitle");
+      const partList = document.getElementById("partList");
+      const zipBtn = document.getElementById("zipBtn");
 
-    function formatMB(bytes) {
-      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
-    }
+      let selectedFile = null;
+      let loadedBuffer = null;
+      let selectedLimitMB = 10;
+      let generatedParts = [];
 
-    function showError(msg) {
-      errorBox.textContent = msg;
-      errorBox.classList.add("active");
-    }
-
-    function clearAlerts() {
-      errorBox.classList.remove("active");
-      warnBox.classList.remove("active");
-      errorBox.textContent = "";
-      warnBox.textContent = "";
-    }
-
-    function setProgress(pct, text) {
-      progressWrap.classList.add("active");
-      progressFill.style.width = `${Math.min(100, Math.max(0, pct))}%`;
-      progressPct.textContent = `${Math.round(pct)}%`;
-      progressStatus.textContent = text;
-    }
-
-    function syncLimit(val) {
-      let num = parseFloat(val);
-      if (isNaN(num)) num = 10;
-      num = Math.min(30, Math.max(0.5, num));
-      mbRange.value = num;
-      mbNumber.value = num;
-    }
-
-    // Siempre funcionan aunque la librería externa tarde en cargar
-    mbRange.addEventListener("input", () => syncLimit(mbRange.value));
-    mbRange.addEventListener("change", () => syncLimit(mbRange.value));
-    mbNumber.addEventListener("input", () => {
-      const val = parseFloat(mbNumber.value);
-      if (!isNaN(val) && val >= 0.5 && val <= 30) mbRange.value = val;
-    });
-    mbNumber.addEventListener("change", () => syncLimit(mbNumber.value));
-
-    function handleFile(file) {
-      clearAlerts();
-      if (!file) return;
-      if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
-        showError("Por favor selecciona un archivo PDF válido.");
-        return;
-      }
-      selectedFile = file;
-      fileNameEl.textContent = file.name;
-      fileSizeEl.textContent = formatMB(file.size);
-      fileInfo.classList.add("active");
-      splitBtn.disabled = false;
-      resultsCard.style.display = "none";
-      progressWrap.classList.remove("active");
-    }
-
-    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
-
-    dropzone.addEventListener("dragover", (e) => {
-      e.preventDefault();
-      dropzone.classList.add("dragover");
-    });
-
-    dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-
-    dropzone.addEventListener("drop", (e) => {
-      e.preventDefault();
-      dropzone.classList.remove("dragover");
-      handleFile(e.dataTransfer.files[0]);
-    });
-
-    clearBtn.addEventListener("click", () => {
-      selectedFile = null;
-      fileInput.value = "";
-      fileInfo.classList.remove("active");
-      splitBtn.disabled = true;
-      resultsCard.style.display = "none";
-      progressWrap.classList.remove("active");
-      clearAlerts();
-    });
-
-    function triggerDownload(blob, filename) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => {
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }, 15000);
-    }
-
-    function yieldUI() {
-      return new Promise((resolve) => setTimeout(resolve, 0));
-    }
-
-    splitBtn.addEventListener("click", async () => {
-      if (!selectedFile) return;
-      clearAlerts();
-
-      // Verificación segura al momento de dividir
-      if (typeof window.PDFLib === "undefined" || !window.PDFLib.PDFDocument) {
-        showError("No se pudo cargar la librería pdf-lib. Revisa tu conexión a internet y recarga la página.");
-        return;
+      function formatMB(bytes) {
+        return (bytes / (1024 * 1024)).toFixed(2) + " MB";
       }
 
-      const { PDFDocument } = window.PDFLib;
-      generatedParts = [];
-      partList.innerHTML = "";
-      resultsCard.style.display = "none";
-      splitBtn.disabled = true;
+      function showError(msg) {
+        errorBox.textContent = msg;
+        errorBox.classList.add("active");
+      }
 
-      try {
-        const limitMB = parseFloat(mbNumber.value);
-        const maxBytes = limitMB * 1024 * 1024 * 0.97;
-        const baseName = selectedFile.name.replace(/\.pdf$/i, "");
+      function clearAlerts() {
+        errorBox.classList.remove("active");
+        warnBox.classList.remove("active");
+        errorBox.textContent = "";
+        warnBox.textContent = "";
+      }
 
-        setProgress(5, "Leyendo archivo PDF...");
-        const arrayBuffer = await selectedFile.arrayBuffer();
+      function setProgress(pct, text) {
+        progressWrap.classList.add("active");
+        progressFill.style.width = Math.min(100, Math.max(0, pct)) + "%";
+        progressPct.textContent = Math.round(pct) + "%";
+        progressStatus.textContent = text;
+      }
 
-        let srcDoc;
-        try {
-          srcDoc = await PDFDocument.load(arrayBuffer, { ignoreEncryption: false });
-        } catch (err) {
-          throw new Error("No se pudo abrir el PDF. Verifica que no esté dañado ni protegido con contraseña.");
-        }
+      // Actualizar MB en tiempo real
+      function setLimitMB(val) {
+        const num = Math.min(30, Math.max(0.5, parseFloat(val) || 10));
+        selectedLimitMB = num;
+        mbRange.value = num;
+        mbDisplay.textContent = (Number.isInteger(num) ? num : num.toFixed(1)) + " MB";
 
-        const totalPages = srcDoc.getPageCount();
-        if (totalPages === 0) throw new Error("El PDF no contiene páginas.");
+        presetBtns.forEach((btn) => {
+          btn.classList.toggle("active", parseFloat(btn.dataset.mb) === num);
+        });
+      }
 
-        let currentDoc = await PDFDocument.create();
-        let currentStart = 1;
-        let currentCount = 0;
-        let lastValidBytes = null;
-        let partIndex = 1;
-        let oversizedCount = 0;
+      mbRange.addEventListener("input", function () { setLimitMB(this.value); });
+      mbRange.addEventListener("change", function () { setLimitMB(this.value); });
 
-        for (let i = 0; i < totalPages; i++) {
-          const pct = 10 + ((i + 1) / totalPages) * 85;
-          setProgress(pct, `Procesando página ${i + 1} de ${totalPages}...`);
-          await yieldUI();
+      presetBtns.forEach((btn) => {
+        btn.addEventListener("click", function () {
+          setLimitMB(this.dataset.mb);
+        });
+      });
 
-          const [copiedPage] = await currentDoc.copyPages(srcDoc, [i]);
-          currentDoc.addPage(copiedPage);
-          currentCount++;
-
-          const testBytes = await currentDoc.save({ useObjectStreams: true });
-
-          if (testBytes.byteLength > maxBytes) {
-            if (currentCount === 1) {
-              oversizedCount++;
-              generatedParts.push({
-                name: `${baseName}_parte_${partIndex}.pdf`,
-                blob: new Blob([testBytes], { type: "application/pdf" }),
-                pages: `Pág. ${i + 1}`,
-                sizeBytes: testBytes.byteLength,
-                oversized: true
-              });
-              partIndex++;
-              currentDoc = await PDFDocument.create();
-              currentStart = i + 2;
-              currentCount = 0;
-              lastValidBytes = null;
-            } else {
-              const endPage = i;
-              generatedParts.push({
-                name: `${baseName}_parte_${partIndex}.pdf`,
-                blob: new Blob([lastValidBytes], { type: "application/pdf" }),
-                pages: currentStart === endPage ? `Pág. ${currentStart}` : `Págs. ${currentStart}-${endPage}`,
-                sizeBytes: lastValidBytes.byteLength,
-                oversized: false
-              });
-              partIndex++;
-
-              currentDoc = await PDFDocument.create();
-              const [retryPage] = await currentDoc.copyPages(srcDoc, [i]);
-              currentDoc.addPage(retryPage);
-              currentStart = i + 1;
-              currentCount = 1;
-              lastValidBytes = await currentDoc.save({ useObjectStreams: true });
-
-              if (lastValidBytes.byteLength > maxBytes) {
-                oversizedCount++;
-                generatedParts.push({
-                  name: `${baseName}_parte_${partIndex}.pdf`,
-                  blob: new Blob([lastValidBytes], { type: "application/pdf" }),
-                  pages: `Pág. ${i + 1}`,
-                  sizeBytes: lastValidBytes.byteLength,
-                  oversized: true
-                });
-                partIndex++;
-                currentDoc = await PDFDocument.create();
-                currentStart = i + 2;
-                currentCount = 0;
-                lastValidBytes = null;
-              }
-            }
-          } else {
-            lastValidBytes = testBytes;
-          }
-        }
-
-        if (currentCount > 0 && lastValidBytes) {
-          const endPage = totalPages;
-          generatedParts.push({
-            name: `${baseName}_parte_${partIndex}.pdf`,
-            blob: new Blob([lastValidBytes], { type: "application/pdf" }),
-            pages: currentStart === endPage ? `Pág. ${currentStart}` : `Págs. ${currentStart}-${endPage}`,
-            sizeBytes: lastValidBytes.byteLength,
-            oversized: false
-          });
-        }
-
-        setProgress(100, "¡Listo!");
-        renderResults(oversizedCount, limitMB);
-      } catch (err) {
-        showError(err.message || "Ocurrió un error al procesar el PDF.");
+      // Lectura con barra de progreso real (FileReader)
+      function handleFile(file) {
+        clearAlerts();
+        resultsCard.style.display = "none";
         progressWrap.classList.remove("active");
-      } finally {
-        splitBtn.disabled = false;
+
+        if (!file) return;
+        if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+          showError("Por favor selecciona un archivo PDF válido.");
+          return;
+        }
+
+        selectedFile = file;
+        loadedBuffer = null;
+        splitBtn.disabled = true;
+
+        dropzone.style.display = "none";
+        fileInfo.classList.remove("active");
+        loadBox.classList.add("active");
+        loadFill.style.width = "0%";
+        loadPct.textContent = "0%";
+        loadStatus.textContent = "Cargando " + file.name + "...";
+
+        const reader = new FileReader();
+
+        reader.onprogress = function (e) {
+          if (e.lengthComputable) {
+            const pct = Math.round((e.loaded / e.total) * 100);
+            loadFill.style.width = pct + "%";
+            loadPct.textContent = pct + "%";
+          }
+        };
+
+        reader.onload = function (e) {
+          loadedBuffer = e.target.result;
+          loadFill.style.width = "100%";
+          loadPct.textContent = "100%";
+          loadBox.classList.remove("active");
+
+          fileNameEl.textContent = file.name;
+          fileSizeEl.textContent = formatMB(file.size) + " · Cargado en memoria";
+          fileInfo.classList.add("active");
+          splitBtn.disabled = false;
+        };
+
+        reader.onerror = function () {
+          loadBox.classList.remove("active");
+          dropzone.style.display = "block";
+          showError("No se pudo leer el archivo seleccionado.");
+        };
+
+        reader.readAsArrayBuffer(file);
       }
-    });
 
-    function renderResults(oversizedCount, limitMB) {
-      resultsTitle.textContent = `Se generaron ${generatedParts.length} archivo(s)`;
-      partList.innerHTML = "";
+      fileInput.addEventListener("change", function (e) {
+        handleFile(e.target.files && e.target.files[0]);
+      });
 
-      if (oversizedCount > 0) {
-        warnBox.textContent = `Atención: ${oversizedCount} página(s) individual(es) superan por sí solas el límite de ${limitMB} MB y se guardaron en archivos separados.`;
-        warnBox.classList.add("active");
+      dropzone.addEventListener("dragover", function (e) {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+
+      dropzone.addEventListener("dragleave", function () {
+        dropzone.classList.remove("dragover");
+      });
+
+      dropzone.addEventListener("drop", function (e) {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        handleFile(e.dataTransfer && e.dataTransfer.files[0]);
+      });
+
+      clearBtn.addEventListener("click", function () {
+        selectedFile = null;
+        loadedBuffer = null;
+        fileInput.value = "";
+        fileInfo.classList.remove("active");
+        loadBox.classList.remove("active");
+        dropzone.style.display = "block";
+        splitBtn.disabled = true;
+        resultsCard.style.display = "none";
+        progressWrap.classList.remove("active");
+        clearAlerts();
+      });
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function () {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 15000);
       }
 
-      generatedParts.forEach((part) => {
-        const item = document.createElement("div");
-        item.className = "part-item";
+      function yieldUI() {
+        return new Promise(function (resolve) { setTimeout(resolve, 0); });
+      }
 
-        const info = document.createElement("div");
-        info.className = "part-info";
-        info.innerHTML = `
-          <strong>${part.name}</strong>
-          <span>${part.pages} · ${formatMB(part.sizeBytes)}${part.oversized ? '<span class="tag-warn">(Supera el límite)</span>' : ''}</span>
-        `;
+      splitBtn.addEventListener("click", async function () {
+        if (!selectedFile || !loadedBuffer) return;
+        clearAlerts();
 
-        const btn = document.createElement("button");
-        btn.className = "btn-dl";
-        btn.type = "button";
-        btn.textContent = "Descargar PDF";
-        btn.addEventListener("click", () => triggerDownload(part.
+        if (typeof window.PDFLib === "undefined" || !window.PDFLib.PDFDocument) {
+          showError("No se pudo cargar la librería pdf-lib. Revisa tu conexión a internet y recarga.");
+          return;
+        }
+
+        const PDFDocument = window.PDFLib.PDFDocument;
+        generatedParts = [];
+        partList.innerHTML = "";
+        resultsCard.style.display = "none";
+        splitBtn.disabled = true;
+
+        try {
+          const maxBytes = selectedLimitMB * 1024 * 1024 * 0.97;
+          const baseName = selectedFile.name.replace(/\.pdf$/i, "");
+
+          setProgress(5, "Analizando estructura del PDF...");
+          let srcDoc;
+          try {
+            srcDoc = await PDFDocument.load(loadedBuffer, { ignoreEncryption: false });
+          } catch (err) {
+            throw new Error("No se pudo abrir el PDF. Verifica que no esté dañado ni protegido con contraseña.");
+          }
+
+          const totalPages = srcDoc.getPageCount();
+          if (totalPages === 0) throw new Error("El PDF no contiene páginas.");
+
+          let currentDoc = await PDFDocument.create();
+          let currentStart = 1;
+          let currentCount = 0;
+          let lastValidBytes = null;
+          let partIndex = 1;
+          let oversizedCount = 0;
+
+          for (let i = 0; i < totalPages; i++) {
+            const pct = 10 + ((i + 1) / totalPages)
