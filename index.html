@@ -660,6 +660,152 @@
           let partIndex = 1;
           let oversizedCount = 0;
 
-          for (let i = 0; i < totalPages; i++) {
-            const pct = 10 + ((i + 1) / totalPages)
-              </script>
+                    for (let i = 0; i < totalPages; i++) {
+            const pct = 10 + ((i + 1) / totalPages) * 85;
+            setProgress(pct, "Procesando página " + (i + 1) + " de " + totalPages + "...");
+            await yieldUI();
+
+            const copied = await currentDoc.copyPages(srcDoc, [i]);
+            currentDoc.addPage(copied[0]);
+            currentCount++;
+
+            const testBytes = await currentDoc.save({ useObjectStreams: true });
+
+            if (testBytes.byteLength > maxBytes) {
+              if (currentCount === 1) {
+                oversizedCount++;
+                generatedParts.push({
+                  name: baseName + "_parte_" + partIndex + ".pdf",
+                  blob: new Blob([testBytes], { type: "application/pdf" }),
+                  pages: "Pág. " + (i + 1),
+                  sizeBytes: testBytes.byteLength,
+                  oversized: true
+                });
+                partIndex++;
+                currentDoc = await PDFDocument.create();
+                currentStart = i + 2;
+                currentCount = 0;
+                lastValidBytes = null;
+              } else {
+                const endPage = i;
+                generatedParts.push({
+                  name: baseName + "_parte_" + partIndex + ".pdf",
+                  blob: new Blob([lastValidBytes], { type: "application/pdf" }),
+                  pages: currentStart === endPage ? "Pág. " + currentStart : "Págs. " + currentStart + "-" + endPage,
+                  sizeBytes: lastValidBytes.byteLength,
+                  oversized: false
+                });
+                partIndex++;
+
+                currentDoc = await PDFDocument.create();
+                const retry = await currentDoc.copyPages(srcDoc, [i]);
+                currentDoc.addPage(retry[0]);
+                currentStart = i + 1;
+                currentCount = 1;
+                lastValidBytes = await currentDoc.save({ useObjectStreams: true });
+
+                if (lastValidBytes.byteLength > maxBytes) {
+                  oversizedCount++;
+                  generatedParts.push({
+                    name: baseName + "_parte_" + partIndex + ".pdf",
+                    blob: new Blob([lastValidBytes], { type: "application/pdf" }),
+                    pages: "Pág. " + (i + 1),
+                    sizeBytes: lastValidBytes.byteLength,
+                    oversized: true
+                  });
+                  partIndex++;
+                  currentDoc = await PDFDocument.create();
+                  currentStart = i + 2;
+                  currentCount = 0;
+                  lastValidBytes = null;
+                }
+              }
+            } else {
+              lastValidBytes = testBytes;
+            }
+          }
+
+          if (currentCount > 0 && lastValidBytes) {
+            generatedParts.push({
+              name: baseName + "_parte_" + partIndex + ".pdf",
+              blob: new Blob([lastValidBytes], { type: "application/pdf" }),
+              pages: currentStart === totalPages ? "Pág. " + currentStart : "Págs. " + currentStart + "-" + totalPages,
+              sizeBytes: lastValidBytes.byteLength,
+              oversized: false
+            });
+          }
+
+          setProgress(100, "¡Listo!");
+          renderResults(oversizedCount, selectedLimitMB);
+        } catch (err) {
+          showError(err.message || "Ocurrió un error al procesar el PDF.");
+          progressWrap.classList.remove("active");
+        } finally {
+          splitBtn.disabled = false;
+        }
+      });
+
+      function renderResults(oversizedCount, limitMB) {
+        resultsTitle.textContent = "Se generaron " + generatedParts.length + " archivo(s)";
+        partList.innerHTML = "";
+
+        if (oversizedCount > 0) {
+          warnBox.textContent = "Atención: " + oversizedCount + " página(s) individual(es) superan el límite de " + limitMB + " MB y se guardaron aparte.";
+          warnBox.classList.add("active");
+        }
+
+        generatedParts.forEach(function (part) {
+          const item = document.createElement("div");
+          item.className = "part-item";
+
+          const info = document.createElement("div");
+          info.className = "part-info";
+          info.innerHTML =
+            "<strong>" + part.name + "</strong>" +
+            "<span>" + part.pages + " · " + formatMB(part.sizeBytes) +
+            (part.oversized ? '<span class="tag-warn">(Supera el límite)</span>' : "") +
+            "</span>";
+
+          const btn = document.createElement("button");
+          btn.className = "btn-dl";
+          btn.type = "button";
+          btn.textContent = "Descargar PDF";
+          btn.addEventListener("click", function () { triggerDownload(part.blob, part.name); });
+
+          item.appendChild(info);
+          item.appendChild(btn);
+          partList.appendChild(item);
+        });
+
+        resultsCard.style.display = "block";
+      }
+
+      zipBtn.addEventListener("click", async function () {
+        if (generatedParts.length === 0) return;
+        if (typeof window.JSZip === "undefined") {
+          showError("No se pudo cargar JSZip. Descarga los PDF por separado.");
+          return;
+        }
+
+        zipBtn.disabled = true;
+        const originalText = zipBtn.textContent;
+        zipBtn.textContent = "Generando ZIP...";
+
+        try {
+          const zip = new window.JSZip();
+          generatedParts.forEach(function (part) { zip.file(part.name, part.blob); });
+          const zipBlob = await zip.generateAsync({ type: "blob" });
+          const baseName = selectedFile ? selectedFile.name.replace(/\.pdf$/i, "") : "pdf_dividido";
+          triggerDownload(zipBlob, baseName + "_dividido.zip");
+        } catch (err) {
+          showError("No se pudo generar el archivo ZIP.");
+        } finally {
+          zipBtn.disabled = false;
+          zipBtn.textContent = originalText;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+
