@@ -334,16 +334,12 @@
 </head>
 <body>
 
-  // para ver un error con javascript 
   <script>
-  window.onerror = function (msg, src, line) {
-    var box = document.getElementById("errorBox");
-    if (box) {
-      box.textContent = "Error JS: " + msg + " (línea " + line + ")";
-      box.classList.add("active");
-    }
-  };
+  window.addEventListener("error", function (e) {
+    alert("ERROR JS: " + e.message + " (línea " + e.lineno + ")");
+  });
   </script>
+  
   
   <div class="container">
     <header>
@@ -666,3 +662,4 @@
 
           for (let i = 0; i < totalPages; i++) {
             const pct = 10 + ((i + 1) / totalPages)
+              </script>
